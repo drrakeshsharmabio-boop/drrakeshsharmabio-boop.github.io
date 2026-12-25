@@ -563,3 +563,18 @@ form.sign{display:grid;gap:14px;position:relative}
 .lnote{margin:30px 0 0;padding:10px 14px;border-left:4px solid var(--deep);background:var(--tint)}
 .works{list-style:none;margin:0 0 8px;padding:0}.works li{padding:7px 0;border-top:1px solid var(--line)}.works .lec{margin-left:8px;font-size:.95rem}
 .post .signbox{margin:30px 0 8px}
+
+/* The reader's exam: one line under the header, and the box that asks for it */
+.myx{background:#123B4A;color:#E2F0F3;padding:0 max(3vw,16px);font-size:.96rem}
+.myx .in{display:flex;align-items:center;gap:4px 14px;max-width:1260px;min-height:44px}.myx p{margin:0;line-height:1.3}.myx b{color:#fff}
+.myx a{color:var(--amber-l)}.myx .to{white-space:nowrap;padding:10px 0;margin-left:auto}
+.myx button{min-height:44px;padding:0 6px;border:0;background:none;color:var(--amber-l);font:700 .96rem/1 var(--b);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.myx :focus-visible{outline-color:var(--amber)}
+.askx{position:fixed;right:20px;bottom:20px;z-index:35;width:min(460px,calc(100vw - 40px));max-height:calc(100dvh - 110px);overflow-y:auto;background:#fff;color:var(--ink);border-radius:14px;border-top:5px solid var(--amber);box-shadow:0 12px 44px rgba(4,20,28,.38);padding:20px 22px 22px}
+.askx h2{font-size:1.45rem;margin:0 0 .3em}.askx p{margin:0 0 14px;font-size:.98rem;color:var(--mute)}
+.askx .xs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.askx .xs button{min-height:48px;padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:600 .98rem/1.25 var(--b);text-align:left;cursor:pointer}
+.askx .xs button:hover{background:var(--tint);border-color:var(--cyan-d)}.askx .xs button[aria-pressed=true]{background:var(--amber);border-color:var(--amber)}
+.askx .xs .later{border-color:transparent;color:var(--cyan-d);text-align:center;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:700px){.askx{left:0;right:0;bottom:0;width:auto;border-radius:16px 16px 0 0;max-height:70dvh;padding:16px 16px calc(14px + env(safe-area-inset-bottom))}.askx p{margin-bottom:10px;font-size:.94rem}}
+@media print{.myx,.askx{display:none}}

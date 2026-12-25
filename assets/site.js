@@ -103,7 +103,7 @@
   if (go) {
     const pick = $('select', go), tabs = $$('[role=tab]');
     if (last && last.path && [...pick.options].some(o => o.value === last.path)) pick.value = last.path;
-    go.addEventListener('submit', e => { e.preventDefault(); location.href = pick.value; });
+    go.addEventListener('submit', e => { e.preventDefault(); const w = $$('ol.week').find(x => x.dataset.x === pick.value); if (w) keep.set('lf_exam', { exam: w.dataset.exam, path: pick.value }); location.href = pick.value; });
     // the seven free days on this page follow the exam too
     const weeks = $$('ol.week'), weekFor = (path) => { if (weeks.some(w => w.dataset.x === path)) weeks.forEach(w => { w.hidden = w.dataset.x !== path; }); };
     if (last && last.path) weekFor(last.path);
@@ -123,7 +123,7 @@
   // 4. The study maps. Ticks live in this browser; a line two exams share is ticked on both maps.
   const map = $('[data-map]');
   if (map) {
-    keep.set('lf_exam', { exam: map.dataset.map, path: location.pathname });
+    if (!keep.thing('lf_exam')) keep.set('lf_exam', { exam: map.dataset.map, path: location.pathname });          // a look at another exam's map does not change the exam the reader chose
     const ticks = new Set(keep.list('lf_map')), boxes = $$('[data-k]', map), parts = $$('.part', map), names = Object.fromEntries(D.branches.map(x => [x.id, x.short]));
     const total = new Set(boxes.map(x => x.dataset.k)).size, share = (list) => list.length ? list.filter(x => x.checked).length / list.length : 0;
     const draw = () => {
@@ -415,7 +415,7 @@
     : `<${h}>No course for ${safe(o.exam)} yet</${h}><p>The Lingua Franca store has no course made for this exam. The syllabus, the free lectures and the seven free days on this site are open to you.</p>`)
     + (more ? `<ul class="omore">${more}</ul>` : '') + (o.ask || '');
 }
-  const reader = () => { const e = keep.thing('lf_exam'), path = e && (D.sell[e.path] ? e.path : D.maps[e.exam]); return (path && D.sell[path]) || null; };
+  const reader = (own) => { const e = !own && $('[data-map]') && D.sell[location.pathname] ? { path: location.pathname } /* an exam's own page speaks of that exam */ : keep.thing('lf_exam'), path = e && (D.sell[e.path] ? e.path : D.maps[e.exam]); return (path && D.sell[path]) || null; };
   const dayNow = () => { const s = keep.thing('lf_days'); if (!s || !Number.isFinite(s.start)) return null; const d = new Date(); d.setHours(0, 0, 0, 0); const n = Math.round((d - s.start) / 864e5) + 1; return { day: Math.min(Math.max(n, 1), 7), ended: n > 7 }; };
   const bar = $('.ctabar'), homePick = $('.go select');
   const follow = () => {
@@ -446,6 +446,34 @@
   document.addEventListener('lf:reader', follow);
   if (homePick) homePick.addEventListener('change', follow);
   $$('form.sign select').forEach(x => x.addEventListener('change', () => { if (D.maps[x.value]) { keep.set('lf_exam', { exam: x.value, path: D.maps[x.value] }); $$('form.sign select').forEach(y => { y.value = x.value; }); } }));
+  // The reader's exam: named under the header, asked for once a visit until it is known, and changed there on any page.
+  const ask = $('#askx'), line = $('.myx');
+  const later = () => { try { return sessionStorage.getItem('lf_ask') === 'later'; } catch { return false; } };
+  if (ask) {
+    const change = $('button', line), all = $$('.xs [data-path]', ask); let from = null;
+    const names = Object.fromEntries(all.map(b => [b.dataset.path, b.textContent]));
+    const say = () => {
+      const x = reader(true), name = x && names[x.path], p = $('p', line);
+      if (name) { const b = document.createElement('b'); b.textContent = name; p.replaceChildren('Your exam: ', b); } else p.textContent = 'Which exam are you preparing for?';
+      change.hidden = false; change.textContent = name ? 'Change' : 'Choose'; change.setAttribute('aria-label', name ? 'Change your exam' : 'Choose your exam');
+      const to = $('.to', line); to.hidden = !name || location.pathname === x.path; if (name) to.href = x.path;
+      all.forEach(b => b.setAttribute('aria-pressed', !!x && b.dataset.path === x.path));
+    };
+    const open = (by) => { from = by || null; ask.hidden = false; if (by) (all.find(b => b.getAttribute('aria-pressed') === 'true') || all[0]).focus({ preventScroll: true }); place(); };
+    const shut = () => { const inside = ask.contains(document.activeElement); ask.hidden = true; try { sessionStorage.setItem('lf_ask', 'later'); } catch { /* private window */ } if (from || inside) change.focus({ preventScroll: true }); from = null; place(); };
+    change.addEventListener('click', () => ask.hidden ? open(change) : shut());
+    $('.later', ask).addEventListener('click', shut);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !ask.hidden && !$('dialog[open]')) shut(); });
+    all.forEach(b => b.addEventListener('click', () => {
+      keep.set('lf_exam', { exam: b.dataset.name, path: b.dataset.path });
+      // the lists already on this page follow at once
+      $$('.go select, #pexam, #dexam').forEach(x => { const o = [...x.options].find(y => (y.dataset.path || y.value) === b.dataset.path); if (o) { x.value = o.value; x.dispatchEvent(new Event('change')); } });
+      $$('form.sign select').forEach(x => { if ([...x.options].some(o => o.value === b.dataset.name)) x.value = b.dataset.name; });
+      shut();
+    }));
+    document.addEventListener('lf:reader', say); addEventListener('pageshow', e => { if (e.persisted) say(); }); say();
+    if (!reader(true) && !later()) setTimeout(() => { if (!reader(true) && ask.hidden && !$('dialog[open]')) open(); }, 700);
+  }
   addEventListener('pageshow', e => { if (e.persisted) follow(); });
   follow();
 
@@ -455,7 +483,7 @@
   const atFoot = (q) => $$(q).some(x => { const r = x.getBoundingClientRect(); return r.height > 0 && r.bottom > innerHeight - 96 && r.top < innerHeight; });          // is any of these where the bar would stand?
   let typing = false;
   function place() {
-    if (innerWidth > 700) { if (bar) bar.hidden = true; } else if (bar) bar.hidden = closed() || typing || !!bar.dataset.none || scrollY < innerHeight || atFoot(KEEPOFF);
+    if (innerWidth > 700) { if (bar) bar.hidden = true; } else if (bar) bar.hidden = closed() || typing || !!(ask && !ask.hidden) || !!bar.dataset.none || scrollY < innerHeight || atFoot(KEEPOFF);
     if ($('.mapbar')) document.body.classList.toggle('atform', atFoot('form.sign'));
   }
   document.addEventListener('lf:reader', place);
