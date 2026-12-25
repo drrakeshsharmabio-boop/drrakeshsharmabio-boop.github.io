@@ -482,13 +482,49 @@
   const closed = () => { try { return sessionStorage.getItem('lf_bar') === 'closed'; } catch { return false; } };
   const atFoot = (q) => $$(q).some(x => { const r = x.getBoundingClientRect(); return r.height > 0 && r.bottom > innerHeight - 96 && r.top < innerHeight; });          // is any of these where the bar would stand?
   let typing = false;
+  let helpAt = () => {};
   function place() {
     if (innerWidth > 700) { if (bar) bar.hidden = true; } else if (bar) bar.hidden = closed() || typing || !!(ask && !ask.hidden) || !!bar.dataset.none || scrollY < innerHeight || atFoot(KEEPOFF);
     if ($('.mapbar')) document.body.classList.toggle('atform', atFoot('form.sign'));
+    helpAt();
   }
   document.addEventListener('lf:reader', place);
   addEventListener('scroll', place, { passive: true }); addEventListener('resize', place);
   document.addEventListener('focusin', e => { typing = e.target.matches('input, select, textarea'); place(); });
   document.addEventListener('focusout', () => { typing = false; place(); });
   if (bar) $('button', bar).addEventListener('click', () => { try { sessionStorage.setItem('lf_bar', 'closed'); } catch { /* private window */ } place(); });
+
+  // The help button: it stands in the corner and steps aside for whatever a reader has to press or fill in there.
+  const help = $('#help');
+  if (help) {
+    const menu = $('#hmenu'), btn = $('.hbtn', help), word = $('span', btn), KEY = 'lf_help';
+    const CLEAR = 'main a, main button, main input, main select, main summary', WHOLE = 'form.sign, .foot, .days .btn';          // anything to press that the button would cover by a fifth or more, or any part of these
+    let gone = false; try { gone = sessionStorage.getItem(KEY) === 'hidden'; } catch { /* private window */ }
+    const turn = (on) => { menu.hidden = !on; help.classList.toggle('on', on); btn.setAttribute('aria-expanded', on); word.textContent = on ? 'Close' : 'Need help?'; if (on) { const x = reader(true); $('.hsyl', menu).href = x ? x.path : '/courses/'; } };
+    helpAt = () => {
+      if (gone) { help.hidden = true; return; }
+      help.hidden = false;
+      const foot = [bar, $('.mapbar')].find(b => b && !b.hidden && b.getBoundingClientRect().height > 0 && b.getBoundingClientRect().top < innerHeight && getComputedStyle(b).position === 'fixed');
+      help.style.setProperty('--up', (foot ? Math.ceil(innerHeight - foot.getBoundingClientRect().top) : 0) + 'px');
+      const asking = !!(ask && !ask.hidden);
+      if (!menu.hidden && !asking) return;          // an open list stays where the reader opened it
+      const covers = () => {
+        const h = btn.getBoundingClientRect(), over = (x) => { const r = x.getBoundingClientRect(), w = Math.min(r.right, h.right) - Math.max(r.left, h.left), v = Math.min(r.bottom, h.bottom) - Math.max(r.top, h.top); return r.width && r.height && w > 0 && v > 0 ? w * v / (r.width * r.height) : 0; };
+        return $$(WHOLE).some(x => over(x) > 0) || $$(CLEAR).some(x => { const k = over(x); return k > .2 || (k > 0 && x.matches('input, select, .btn, .tag, .lec, .opt')); });
+      };
+      // the whole figure where there is room, only the small face where there is less, and nothing where even that would cover something
+      help.classList.remove('mini'); let hit = asking || covers();
+      if (hit && !asking) { help.classList.add('mini'); hit = covers(); }
+      help.classList.toggle('away', hit);
+      if (hit && ask && !ask.hidden && !menu.hidden) turn(false);
+    };
+    btn.addEventListener('click', () => { turn(menu.hidden); helpAt(); });
+    menu.addEventListener('click', e => {
+      if (e.target.closest('.hhide')) { gone = true; try { sessionStorage.setItem(KEY, 'hidden'); } catch { /* private window */ } help.hidden = true; } else if (e.target.closest('a')) { turn(false); helpAt(); }
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { turn(false); btn.focus(); helpAt(); } });
+    document.addEventListener('click', e => { if (!menu.hidden && !help.contains(e.target)) turn(false); setTimeout(helpAt, 60); });
+    let rest; addEventListener('scroll', () => { clearTimeout(rest); rest = setTimeout(helpAt, 260); }, { passive: true });          // once more when the page stands still and the bar at the foot has moved
+    addEventListener('load', helpAt); helpAt();
+  }
 }
