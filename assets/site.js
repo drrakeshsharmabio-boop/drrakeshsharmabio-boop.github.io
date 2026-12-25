@@ -408,7 +408,7 @@
   function offerHtml(o, h = 'h3') {
   const safe = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const link = (x, cls) => `<a${cls ? ` class="${cls}"` : ''} href="${safe(x.u)}" target="_blank" rel="noopener">`;
-  if (!o) return `<${h}>The course for your exam</${h}><p>Choose your exam, and you will see the one course made for it.</p><p><a class="btn" href="/courses/">Choose your exam</a></p>`;
+  if (!o) return `<${h}>The course for your exam</${h}><p>Choose your exam to see the course for it, where there is one.</p><p><a class="btn" href="/courses/">Choose your exam</a></p>`;
   const more = [o.first ? `<li>${link(o.first)}${safe(o.first.n)}</a><span>A smaller first step: the tests alone.</span></li>` : '', o.also ? `<li>${link(o.also)}${safe(o.also.n)}</a><span>${safe(o.also.why)}</span></li>` : ''].join('');
   return (o.main
     ? `<${h}>The full course for ${safe(o.exam)}</${h}><p class="oname">${safe(o.main.n)}</p>${o.main.pay ? `<p class="opay">${safe(o.main.pay)}</p>` : ''}<p>${link(o.main, 'btn')}See the course</a></p>`
