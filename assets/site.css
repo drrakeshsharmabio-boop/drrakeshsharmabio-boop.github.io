@@ -483,7 +483,7 @@ form.sign{display:grid;gap:14px;position:relative}
 .rpick button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
 .rcards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:14px}
 .rcard{border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden;display:grid;gap:4px;align-content:start;padding:0 14px 14px}
-.rcard[hidden]{display:none}
+.rcard[hidden]{display:none}.rexam+.rexam{margin-top:38px}.rexam h2{margin:0 0 14px;font-size:1.6rem}
 .rcard{text-align:center;justify-items:center;padding-bottom:18px}.rface{justify-self:stretch;height:92px;margin:0 -14px 46px;background:linear-gradient(160deg,var(--night),var(--mid));position:relative}
 .rface :is(img,i){position:absolute;top:22px;left:50%;transform:translateX(-50%);width:112px;height:112px;border-radius:50%;border:4px solid var(--amber);background:var(--tint);object-fit:cover}
 .rface i{display:grid;place-items:center;font:600 .86rem/1.3 var(--b);color:var(--mute)}

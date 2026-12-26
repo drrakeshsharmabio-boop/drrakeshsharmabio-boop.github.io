@@ -315,13 +315,14 @@
     if (want === 'exam' || want === 'practice') { const b = $(want === 'exam' ? '#tgox' : '#tgo'); b.closest('div').classList.add('want'); addEventListener('load', () => { if (scrollY < 60) { start.scrollIntoView({ block: 'center', behavior: 'auto' }); b.focus({ preventScroll: true }); } }, { once: true }); }
   }
 
-  // 8. The results page: one group of selections at a time. Top 20 holds the top 10 as well.
+  // 8. The results page: one exam, or the top 10 ranks of all, at a time.
   const rpick = $('.rpick');
   if (rpick) {
     const cards = $$('.rcard'), btns = $$('button', rpick);
     btns.forEach(b => b.addEventListener('click', () => {
       const f = b.dataset.rf; let n = 0;
-      cards.forEach(c => { const on = !f || c.dataset.band === f || (f === 'top20' && c.dataset.band === 'top10'); c.hidden = !on; n += on; });
+      cards.forEach(c => { const on = !f || c.dataset.band === f || c.closest('.rexam').dataset.x === f; c.hidden = !on; n += on; });
+      $$('.rexam').forEach(x => { x.hidden = !$('.rcard:not([hidden])', x); });
       btns.forEach(x => x.setAttribute('aria-pressed', x === b)); $('#rfound').textContent = `${n} selection${n > 1 ? 's' : ''}`;
       const first = cards.find(c => !c.hidden); if (first) show_(rpick.closest('.rlay'), first);
     }));
