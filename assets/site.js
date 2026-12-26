@@ -103,11 +103,13 @@
   if (go) {
     const pick = $('select', go), tabs = $$('[role=tab]');
     if (last && last.path && [...pick.options].some(o => o.value === last.path)) pick.value = last.path;
-    go.addEventListener('submit', e => { e.preventDefault(); const w = $$('ol.week').find(x => x.dataset.x === pick.value); if (w) keep.set('lf_exam', { exam: w.dataset.exam, path: pick.value }); location.href = pick.value; });
+    // a choice with no week of its own (grammar only) is named by its line in D.maps
+    const named = () => { const w = $$('ol.week').find(x => x.dataset.x === pick.value), exam = w ? w.dataset.exam : Object.keys(D.maps).find(k => D.maps[k] === pick.value); if (exam) keep.set('lf_exam', { exam, path: pick.value }); };
+    go.addEventListener('submit', e => { e.preventDefault(); named(); location.href = pick.value; });
     // the seven free days on this page follow the exam too
-    const weeks = $$('ol.week'), weekFor = (path) => { if (weeks.some(w => w.dataset.x === path)) weeks.forEach(w => { w.hidden = w.dataset.x !== path; }); };
+    const weeks = $$('ol.week'), weekFor = (path) => { const k = weeks.some(w => w.dataset.x === path) ? path : ''; weeks.forEach(w => { w.hidden = w.dataset.x !== k; }); };
     if (last && last.path) weekFor(last.path);
-    pick.addEventListener('change', () => { const w = weeks.find(x => x.dataset.x === pick.value); if (w) { keep.set('lf_exam', { exam: w.dataset.exam, path: pick.value }); weekFor(pick.value); } });
+    pick.addEventListener('change', () => { named(); weekFor(pick.value); });
     const turnTo = (i, focus) => tabs.forEach((t, k) => { t.setAttribute('aria-selected', k === i); t.tabIndex = k === i ? 0 : -1; $('#p' + k).hidden = k !== i; if (k === i && focus) { t.focus({ preventScroll: true }); t.scrollIntoView({ block: 'nearest', inline: 'center' }); } });
     tabs.forEach((t, i) => {
       t.addEventListener('click', () => { pick.selectedIndex = i; pick.dispatchEvent(new Event('change')); });
@@ -357,7 +359,15 @@
 
   // 5. The free demo. Day one is open to everyone; signing up opens the rest, a day at a time.
   const mine = keep.thing('lf_exam');
-  if (mine) $$('form.sign select').forEach(x => { if ([...x.options].some(o => o.value === mine.exam)) x.value = mine.exam; });
+  // The form's list starts on the exam of the page, else on the reader's own, else "Not decided yet". It saves nothing, and a list
+  // the reader has changed by hand is left as it is.
+  const ownExams = $('[data-map]') && D.sell[location.pathname] ? Object.keys(D.maps).filter(k => D.maps[k] === location.pathname) : [];
+  const settle = () => {
+    const e = keep.thing('lf_exam'), want = ownExams.length ? (e && ownExams.includes(e.exam) ? e.exam : ownExams[0]) : e ? e.exam : 'Not decided yet';
+    $$('form.sign select').forEach(x => { if (!x.dataset.hand && [...x.options].some(o => o.value === want)) x.value = want; });
+  };
+  $$('form.sign select').forEach(x => x.addEventListener('change', () => { $$('form.sign select').forEach(y => { y.value = x.value; y.dataset.hand = '1'; }); }));
+  document.addEventListener('lf:reader', settle); addEventListener('pageshow', e => { if (e.persisted) settle(); }); settle();
   let dayState = null;
   const openDays = (s) => {
     dayState = s; const list = $('#days'); if (!list) return;
@@ -379,9 +389,9 @@
   // The week follows the reader's exam: the one saved on this device, the one chosen above the days, or the one in the sign-up form.
   const dexam = $('#dexam');
   const week = (k) => { $$('ol.days').forEach(o => { const on = o.dataset.x === k; o.hidden = !on; if (on) o.id = 'days'; else o.removeAttribute('id'); }); const sign = $('#signcard'); if (sign) $('#days').firstElementChild.after(sign); if (dayState) openDays(dayState); };
-  const weekFor = (name) => { if (!dexam) return; const all = [...dexam.options], o = all.find(x => x.dataset.exam === name) || all.find(x => x.dataset.path && x.dataset.path === D.maps[name]); /* Grade III and REET share a map, and so do UP TGT and UP PGT */ dexam.value = o ? o.value : ''; week(dexam.value); };
+  const weekFor = (name) => { if (!dexam) return; const all = [...dexam.options], o = all.find(x => x.dataset.exam === name) || all.find(x => x.dataset.path && x.dataset.path === D.maps[name]); /* Grade III and REET share a map */ dexam.value = o ? o.value : ''; week(dexam.value); };
   if (dexam) {
-    dexam.addEventListener('change', () => { const o = dexam.selectedOptions[0]; if (dexam.value) { keep.set('lf_exam', { exam: o.dataset.exam, path: o.dataset.path }); $$('form.sign select').forEach(x => { if ([...x.options].some(y => y.value === o.dataset.exam)) x.value = o.dataset.exam; }); } week(dexam.value); });
+    dexam.addEventListener('change', () => { const o = dexam.selectedOptions[0]; if (dexam.value) { keep.set('lf_exam', { exam: o.dataset.exam, path: o.dataset.path }); } week(dexam.value); });
     $$('form.sign select').forEach(x => x.addEventListener('change', () => weekFor(x.value)));
     if (mine) weekFor(mine.exam);
   }
@@ -410,7 +420,7 @@
   const safe = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const link = (x, cls) => `<a${cls ? ` class="${cls}"` : ''} href="${safe(x.u)}" target="_blank" rel="noopener">`;
   if (!o) return `<${h}>The course for your exam</${h}><p>Choose your exam to see the course for it, where there is one.</p><p><a class="btn" href="/courses/">Choose your exam</a></p>`;
-  const more = [o.first ? `<li>${link(o.first)}${safe(o.first.n)}</a><span>A smaller first step: the tests alone.</span></li>` : '', o.also ? `<li>${link(o.also)}${safe(o.also.n)}</a><span>${safe(o.also.why)}</span></li>` : ''].join('');
+  const more = [o.first ? `<li>${link(o.first)}${safe(o.first.n)}</a><span>A smaller first step: the tests alone.</span></li>` : '', o.also ? `<li>${link(o.also)}${safe(o.also.n)}</a><span>${safe(o.also.why)}</span></li>` : '', o.grammar ? `<li>${link(o.grammar)}${safe(o.grammar.n)}</a><span>Grammar, as a course of its own.</span></li>` : ''].join('');
   return (o.main
     ? `<${h}>The full course for ${safe(o.exam)}</${h}><p class="oname">${safe(o.main.n)}</p>${o.main.pay ? `<p class="opay">${safe(o.main.pay)}</p>` : ''}<p>${link(o.main, 'btn')}See the course</a></p>`
     : `<${h}>No course for ${safe(o.exam)} yet</${h}><p>The Lingua Franca store has no course made for this exam. The syllabus, the free lectures and the seven free days on this site are open to you.</p>`)
@@ -429,6 +439,8 @@
       const series = a.dataset.go !== 'main' && x && x.first, p = series || (x && x.main);
       if (!x || (a.dataset.go === 'series' && !series)) { a.href = a.dataset.h; a.textContent = a.dataset.t; a.target = '_blank'; } else if (p) { a.href = p.u; a.textContent = `The ${x.exam} ${series ? 'test series' : 'course'}`; a.target = '_blank'; } else { a.href = x.path + '#courses'; a.textContent = `What the app has for ${x.exam}`; a.removeAttribute('target'); }
     });
+    // the free days on WhatsApp: the chosen exam and the page's name, nothing else
+    $$('a[data-wafree]').forEach(a => { const exam = x ? (x.any ? 'Grammar for All' : x.exam) : ''; a.href = a.href.split('?')[0] + '?text=' + encodeURIComponent(`Please send me the seven free days.${exam ? ` My exam: ${exam}.` : ''} (from: ${a.dataset.wafree})`); });
     $$('a[data-wa]').forEach(a => { a.href = a.href.split('?')[0] + '?text=' + encodeURIComponent(`Hello, ${x ? `I am preparing for ${x.exam}. ` : ''}I have a question${a.dataset.wa ? ` about ${a.dataset.wa}` : ''}.`); });
     $$('a[data-free]').forEach(a => {
       if (!a.dataset.t) a.dataset.t = a.textContent;
@@ -440,7 +452,7 @@
     if (bar.dataset.u) say(bar.dataset.n + (bar.dataset.pay ? `: ${bar.dataset.pay}` : ''), bar.dataset.t, bar.dataset.u, true);
     else if (s && s.ended) { if (x && x.main) say(`Your ${x.exam} course`, 'See the course', x.main.u, true); else say('Your seven days are complete', 'See the courses', x ? x.path + '#courses' : '/courses/'); }
     else if (s) say(`Day ${s.day} of 7 is open`, `Open day ${s.day}`, '/demo/#daymsg');
-    else if (x) say(`${x.exam}: seven free days`, 'Start free days', location.pathname === '/demo/' ? '#signcard' : '/demo/');
+    else if (x) say(x.any ? 'Seven free days with Dr. Sharma' : `${x.exam}: seven free days`, 'Start free days', location.pathname === '/demo/' ? '#signcard' : '/demo/');
     else if (location.pathname === '/courses/') bar.dataset.none = 'yes';          // the page is itself the choice of exam
     else say('Which exam are you preparing for?', 'Choose your exam', homePick ? '#go' : '/courses/');
   };
@@ -468,8 +480,7 @@
     all.forEach(b => b.addEventListener('click', () => {
       keep.set('lf_exam', { exam: b.dataset.name, path: b.dataset.path });
       // the lists already on this page follow at once
-      $$('.go select, #pexam, #dexam').forEach(x => { const o = [...x.options].find(y => (y.dataset.path || y.value) === b.dataset.path); if (o) { x.value = o.value; x.dispatchEvent(new Event('change')); } });
-      $$('form.sign select').forEach(x => { if ([...x.options].some(o => o.value === b.dataset.name)) x.value = b.dataset.name; });
+      $$('.go select, #pexam, #dexam').forEach(x => { const o = [...x.options].find(y => (y.dataset.path || y.value) === b.dataset.path); if (o || x.id) { x.value = o ? o.value : ''; x.dispatchEvent(new Event('change')); } });          // a list with no line for the choice goes back to all
       shut();
     }));
     document.addEventListener('lf:reader', say); addEventListener('pageshow', e => { if (e.persisted) say(); }); say();
@@ -479,14 +490,14 @@
   follow();
 
   // The bar at the foot of a phone: from the second screen down, and never over a tick-box, a question, a form or another buy button.
-  const KEEPOFF = 'form.sign, .picker, .ask, .tstart, .trun, .texam, #map, .offer .btn, .buy .btn, .again .btn, .combo .btn';
+  const KEEPOFF = 'form.sign, .wafree, .picker, .ask, .tstart, .trun, .texam, #map, .offer .btn, .buy .btn, .again .btn, .combo .btn, .booksoon .btn';
   const closed = () => { try { return sessionStorage.getItem('lf_bar') === 'closed'; } catch { return false; } };
   const atFoot = (q) => $$(q).some(x => { const r = x.getBoundingClientRect(); return r.height > 0 && r.bottom > innerHeight - 96 && r.top < innerHeight; });          // is any of these where the bar would stand?
   let typing = false;
   let helpAt = () => {};
   function place() {
     if (innerWidth > 700) { if (bar) bar.hidden = true; } else if (bar) bar.hidden = closed() || typing || !!(ask && !ask.hidden) || !!bar.dataset.none || scrollY < innerHeight || atFoot(KEEPOFF);
-    if ($('.mapbar')) document.body.classList.toggle('atform', atFoot('form.sign'));
+    if ($('.mapbar')) document.body.classList.toggle('atform', atFoot('form.sign, .wafree'));
     helpAt();
   }
   document.addEventListener('lf:reader', place);
@@ -499,7 +510,7 @@
   const help = $('#help');
   if (help) {
     const menu = $('#hmenu'), btn = $('.hbtn', help), word = $('span', btn), KEY = 'lf_help';
-    const CLEAR = 'main a, main button, main input, main select, main summary', WHOLE = 'form.sign, .foot, .days .btn';          // anything to press that the button would cover by a fifth or more, or any part of these
+    const CLEAR = 'main a, main button, main input, main select, main summary', WHOLE = 'form.sign, .wafree .btn, .foot, .days .btn';          // anything to press that the button would cover by a fifth or more, or any part of these
     let gone = false; try { gone = sessionStorage.getItem(KEY) === 'hidden'; } catch { /* private window */ }
     const turn = (on) => { menu.hidden = !on; help.classList.toggle('on', on); btn.setAttribute('aria-expanded', on); word.textContent = on ? 'Close' : 'Need help?'; if (on) { const x = reader(true); $('.hsyl', menu).href = x ? x.path : '/courses/'; } };
     helpAt = () => {

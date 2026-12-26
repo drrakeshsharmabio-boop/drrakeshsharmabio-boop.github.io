@@ -107,6 +107,7 @@ a{color:var(--cyan-d);text-underline-offset:4px}
  .scene{max-width:640px;width:100%;margin:22px auto 92px}.under .in{display:block}.under{bottom:8px}.front{height:112px}
 }
 @media(max-width:620px){.wide,.tag.wide{display:none}.mid{display:block}.tag.mid{display:inline-flex}.tag{font-size:.94rem;padding:9px 12px}.scene .guide{left:55%;width:25%;bottom:4px}.scene{margin-top:10px}}
+@media(max-width:360px){.tag{font-size:.85rem;padding:9px 7px}}
 
 /* 2. The syllabus picker */
 .picker{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);margin-top:30px;border-radius:12px;background:var(--tint);overflow:hidden}
@@ -501,7 +502,8 @@ form.sign{display:grid;gap:14px;position:relative}
 .scards[hidden]{display:none}
 /* From a free lesson to the seven days, and on to one course */
 .herocta{margin-top:22px}
-.signbox>h2,.signbox>h3{font-size:1.5rem;margin:0 0 8px}.signbox>p{margin:0 0 16px}
+.signbox>h2,.signbox>h3{font-size:1.5rem;margin:0 0 8px}.signbox>.or{font-size:1.15rem;margin:0 0 10px}
+.wafree{display:grid;gap:6px;margin:0 0 20px}.wafree .btn{width:100%}.wafree p{margin:0;color:var(--mute)}.books>.signbox .wafree,.tend .signbox .wafree,.parts .signbox .wafree{max-width:640px}.signbox>p{margin:0 0 16px}
 .signbox[hidden],.offer[hidden]{display:none}
 .sign .tick i{font-style:normal;color:var(--mute)}
 .parts .signbox,.tend .signbox,.tend .offer{margin:26px 0}
@@ -604,3 +606,8 @@ form.sign{display:grid;gap:14px;position:relative}
 /* Dr. Sharma's photograph on the About page */
 .portrait.photo{width:250px}.portrait.photo img{display:block;width:100%;height:auto;border-radius:18px 18px 0 0;border-top:5px solid var(--amber)}
 @media(max-width:1000px){.page .portrait.photo{display:block;position:relative;right:auto;width:min(260px,70vw);margin:24px 0 -2px}.portrait.photo p{display:none}}
+/* the new book, coming soon */
+.booksoon{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:clamp(22px,4vw,56px);align-items:center}
+.booksoon img{width:100%;height:auto;border-radius:6px;box-shadow:0 12px 30px rgba(4,20,28,.3)}
+.booksoon .soon{display:inline-block;background:var(--amber);color:var(--ink);font-weight:700;padding:5px 14px;border-radius:99px;margin:0 0 12px}
+@media(max-width:640px){.booksoon{grid-template-columns:minmax(0,1fr)}.booksoon img{max-width:240px;margin:0 auto}}
