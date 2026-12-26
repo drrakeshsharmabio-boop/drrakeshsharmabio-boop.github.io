@@ -565,6 +565,7 @@ form.sign{display:grid;gap:14px;position:relative}
 /* The two set-text lists: one line a work, the free lecture at its side */
 .lnote{margin:30px 0 0;padding:10px 14px;border-left:4px solid var(--deep);background:var(--tint)}
 .works{list-style:none;margin:0 0 8px;padding:0}.works li{padding:7px 0;border-top:1px solid var(--line)}.works .lec{margin-left:8px;font-size:.95rem}
+.works .rd{display:inline-block;margin-left:8px;padding:6px 0;font-size:.95rem;font-weight:600}
 .post .signbox{margin:30px 0 8px}
 
 /* The reader's exam: one line under the header, and the box that asks for it */
@@ -594,9 +595,9 @@ form.sign{display:grid;gap:14px;position:relative}
 .hmenu a{display:flex;align-items:center;min-height:44px;padding:6px 14px;border:1.5px solid var(--line);border-radius:8px;color:var(--ink);font-weight:600;text-decoration:none}
 .hmenu a:hover{background:var(--tint);border-color:var(--cyan-d)}.hmenu a.main{background:var(--amber);border-color:var(--amber)}.hmenu a.main:hover{background:var(--amber-l)}
 .hhide{min-height:44px;border:0;background:none;color:var(--mute);font:inherit;font-size:.95rem;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
-@media(max-width:700px){.help{right:10px;bottom:calc(10px + var(--up,0px))}.hbtn .guide{width:60px}.hbtn span{min-height:36px;padding:4px 12px;font-size:.92rem;margin-top:-7px}}
-.help.mini .hbtn{width:50px;height:50px;border-radius:50%;overflow:hidden;background:var(--amber);border:2px solid #fff;box-shadow:0 4px 14px rgba(4,20,28,.35);align-content:start}
-.help.mini .guide{width:46px!important;display:block!important;filter:none}.help.mini .hbtn span{position:absolute;width:1px;height:1px;min-height:0;padding:0;margin:0;overflow:hidden;clip-path:inset(50%);border:0}
+@media(max-width:700px){.help{right:10px;bottom:calc(10px + var(--up,0px))}.help.hface{right:4px}.hbtn .guide{width:60px}.hbtn span{min-height:36px;padding:4px 12px;font-size:.92rem;margin-top:-7px}}
+.help.hface .hbtn{width:50px;height:50px;border-radius:50%;overflow:hidden;background:var(--amber);border:2px solid #fff;box-shadow:0 4px 14px rgba(4,20,28,.35);align-content:start}
+.help.hface .guide{width:46px!important;display:block!important;filter:none}.help.hface .hbtn span{position:absolute;width:1px;height:1px;min-height:0;padding:0;margin:0;overflow:hidden;clip-path:inset(50%);border:0}
 @media(max-height:480px){.hbtn .guide{display:none}.hbtn span{margin-top:0}.hmenu{max-height:calc(100dvh - 80px)}}
 @media print{.help{display:none}}
 

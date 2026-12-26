@@ -513,8 +513,9 @@
         return $$(WHOLE).some(x => over(x) > 0) || $$(CLEAR).some(x => { const k = over(x); return k > .2 || (k > 0 && x.matches('input, select, .btn, .tag, .lec, .opt')); });
       };
       // the whole figure where there is room, only the small face where there is less, and nothing where even that would cover something
-      help.classList.remove('mini'); let hit = asking || covers();
-      if (hit && !asking) { help.classList.add('mini'); hit = covers(); }
+      const small = innerWidth <= 700 && (scrollY > 120 || !!$('.post'));          // on a phone the figure would stand over the lines being read
+      help.classList.toggle('hface', small); let hit = asking || covers();
+      if (hit && !asking && !small) { help.classList.add('hface'); hit = covers(); }
       help.classList.toggle('away', hit);
       if (hit && ask && !ask.hidden && !menu.hidden) turn(false);
     };
