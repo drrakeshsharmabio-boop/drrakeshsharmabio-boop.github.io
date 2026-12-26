@@ -490,7 +490,7 @@
   follow();
 
   // The bar at the foot of a phone: from the second screen down, and never over a tick-box, a question, a form or another buy button.
-  const KEEPOFF = 'form.sign, .wafree, .picker, .ask, .tstart, .trun, .texam, #map, .offer .btn, .buy .btn, .again .btn, .combo .btn, .booksoon .btn';
+  const KEEPOFF = 'form.sign, .wafree, .picker, .ask, .tstart, .trun, .texam, #map, .offer .btn, .buy .btn, .again .btn, .combo .btn, .booksoon .btn, .flip';
   const closed = () => { try { return sessionStorage.getItem('lf_bar') === 'closed'; } catch { return false; } };
   const atFoot = (q) => $$(q).some(x => { const r = x.getBoundingClientRect(); return r.height > 0 && r.bottom > innerHeight - 96 && r.top < innerHeight; });          // is any of these where the bar would stand?
   let typing = false;
@@ -510,7 +510,7 @@
   const help = $('#help');
   if (help) {
     const menu = $('#hmenu'), btn = $('.hbtn', help), word = $('span', btn), KEY = 'lf_help';
-    const CLEAR = 'main a, main button, main input, main select, main summary', WHOLE = 'form.sign, .wafree .btn, .foot, .days .btn';          // anything to press that the button would cover by a fifth or more, or any part of these
+    const CLEAR = 'main a, main button, main input, main select, main summary', WHOLE = 'form.sign, .wafree .btn, .foot, .days .btn, .flip button';          // anything to press that the button would cover by a fifth or more, or any part of these
     let gone = false; try { gone = sessionStorage.getItem(KEY) === 'hidden'; } catch { /* private window */ }
     const turn = (on) => { menu.hidden = !on; help.classList.toggle('on', on); btn.setAttribute('aria-expanded', on); word.textContent = on ? 'Close' : 'Need help?'; if (on) { const x = reader(true); $('.hsyl', menu).href = x ? x.path : '/courses/'; } };
     helpAt = () => {
@@ -540,4 +540,27 @@
     let rest; addEventListener('scroll', () => { clearTimeout(rest); rest = setTimeout(helpAt, 260); }, { passive: true });          // once more when the page stands still and the bar at the foot has moved
     addEventListener('load', helpAt); helpAt();
   }
+
+  // The book that turns: four pages, by tap, swipe or arrow. "Read large" opens the page at full width, and a tap there enlarges it.
+  $$('.flip').forEach(f => {
+    const leaves = $$('.leaf', f), n = leaves.length, pile = $('.leaves', f), dlg = $('.reader', f), page_ = $('.rpage', f), img = $('img', page_);
+    let at = 0, from = null, swiped = false;
+    const show = (i) => {
+      at = Math.max(0, Math.min(n - 1, i));
+      leaves.forEach((l, k) => { l.classList.toggle('turned', k < at); l.style.zIndex = n - k; l.setAttribute('aria-hidden', k !== at); });
+      $$('.pno', f).forEach(x => { x.textContent = `Page ${at + 1} of ${n}`; });
+      $$('.prev', f).forEach(x => { x.disabled = at === 0; }); $$('.next', f).forEach(x => { x.disabled = at === n - 1; });
+      if (dlg.open) { img.src = `/assets/book/page-${at + 1}-1200.jpg`; img.alt = leaves[at].alt; img.classList.remove('zoom'); page_.scrollTo(0, 0); }
+    };
+    f.classList.add('on'); $('.flipbar', f).hidden = $('.big', f).hidden = false; show(0);
+    f.addEventListener('click', e => { if (e.target.closest('.prev')) show(at - 1); else if (e.target.closest('.next')) show(at + 1); });
+    $('.big', f).addEventListener('click', () => { dlg.showModal(); show(at); });
+    img.addEventListener('click', () => img.classList.toggle('zoom'));
+    dlg.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') show(at - 1); if (e.key === 'ArrowRight') show(at + 1); });
+    pile.addEventListener('pointerdown', e => { from = e.clientX; swiped = false; });
+    pile.addEventListener('pointerup', e => { if (from === null) return; const d = e.clientX - from; from = null; if (Math.abs(d) > 40) { swiped = true; show(at + (d < 0 ? 1 : -1)); } });
+    pile.addEventListener('pointercancel', () => { from = null; });
+    // a tap turns forward; a tap near the spine turns back, and after the last page the book closes to its cover
+    pile.addEventListener('click', e => { if (swiped) { swiped = false; return; } const r = pile.getBoundingClientRect(); if (e.clientX - r.left < r.width * .28 && at) show(at - 1); else show(at === n - 1 ? 0 : at + 1); });
+  });
 }
