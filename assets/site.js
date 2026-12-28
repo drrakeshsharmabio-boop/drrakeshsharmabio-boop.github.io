@@ -163,7 +163,9 @@
   if (test) {
     const data = JSON.parse($('#testdata').textContent), Q = data.questions, run = $('.trun', test), ex = $('.texam', test), end = $('.tend', test), start = $('.tstart', test);
     const opts = $('.opts', run), after = $('.after', run), face = $('.guide', run), says = $('.says', run), clock = $('.tclock', run), next = $('.tnext', run);
-    const secs = +test.dataset.secs, marks = +test.dataset.marks, ABCD = 'ABCD', el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+    const secs = +test.dataset.secs, marks = +test.dataset.marks, minus = +test.dataset.minus, ABCD = 'ABCD', el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+    // ⟦ and ⟧ stand round a title in italics. put() writes such a text into an element, plain() takes the signs off.
+    const plain = (t) => t.replace(/[⟦⟧]/g, ''), put = (e, t) => { t.split(/⟦([^⟧]*)⟧/).forEach((x, n) => { if (x) e.append(n % 2 ? el('em', x) : x); }); return e; };
     let i = 0, turn = 0, t0 = 0, timer = 0, got = [], mode = 'practice';
     $('.tall', test).hidden = true; start.hidden = false;
     const into = (box, head) => { head.focus({ preventScroll: true }); box.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' }); };
@@ -178,6 +180,7 @@
     // the reasons for one question, for the review at the end
     const explain = (q, mine) => {
       const f = document.createDocumentFragment(), ul = el('ul', '', 'whynot');
+      if (!q.why) return f;          // Dr. Sharma's own tests have the right answer marked and no reasons
       if (q.mixup) f.append(el('p', `The mix-up this question tests: ${q.mixup}.`, 'tmix'));
       q.options.forEach((o, n) => { if (n !== q.answer) { const li = el('li'); li.append(el('b', ABCD[n] + '. '), q.wrong[n]); if (q.traps && q.traps[n]) li.append(el('span', `The slip: ${q.traps[n]}.`)); if (n === mine) li.className = 'mine'; ul.append(li); } });
       f.append(el('h4', 'Why this is the answer'), el('p', q.why), el('h4', 'Why not the others'), ul);
@@ -191,23 +194,23 @@
     // ---- practice mode
     const show = async () => {
       const q = Q[i], me = ++turn; let done = false;
-      $('.tnum', run).textContent = `Question ${i + 1} of ${Q.length}`; $('.tline', run).textContent = q.line; $('.tlevel', run).textContent = q.bloom || ''; $('.tlevel', run).hidden = !q.bloom; $('.tstem', run).textContent = q.text; drawFlag($('.flagb', run), q);
+      $('.tnum', run).textContent = `Question ${i + 1} of ${Q.length}`; $('.tline', run).textContent = q.line; $('.tlevel', run).textContent = q.bloom || ''; $('.tlevel', run).hidden = !q.bloom; $('.tstem', run).textContent = ''; put($('.tstem', run), q.text); drawFlag($('.flagb', run), q);
       says.textContent = 'Read the question. The options follow one by one.'; after.hidden = true; opts.textContent = ''; mood(face, 'think');
       t0 = performance.now(); clearInterval(timer);
       const draw = () => { const s = (performance.now() - t0) / 1000; clock.style.setProperty('--w', Math.min(100, s / secs * 100) + '%'); clock.classList.toggle('over', s > secs); $('.tpace', run).textContent = s > secs ? `Past ${secs} seconds` : `${secs} seconds a question`; };
       draw(); timer = setInterval(draw, 500);
       const btns = q.options.map((o, k) => {
-        const b = el('button', '', 'opt'); b.type = 'button'; b.disabled = true; b.append(el('b', ABCD[k] + '. '), o); opts.append(b);
+        const b = el('button', '', 'opt'); b.type = 'button'; b.disabled = true; b.append(el('b', ABCD[k] + '. ')); put(b, o); opts.append(b);
         b.addEventListener('click', () => {
           if (done) return; done = true; clearInterval(timer);
           const right = k === q.answer; got[i] = { right, pick: k, secs: (performance.now() - t0) / 1000, line: q.line };
           btns.forEach((x, n) => { x.disabled = true; x.classList.add('in'); if (n === q.answer) { x.classList.add('yes'); x.append(el('small', right ? 'Correct' : 'The answer')); } });
           if (!right) { b.classList.add('no'); b.append(el('small', 'Your answer')); }
-          mood(face, right ? 'pleased' : 'kind'); says.textContent = right ? 'Correct.' : 'Not this one. The reasons are below.';
-          $('.why', run).textContent = q.why;
+          mood(face, right ? 'pleased' : 'kind'); says.textContent = right ? 'Correct.' : q.why ? 'Not this one. The reasons are below.' : `Not this one. The answer is ${ABCD[q.answer]}.`;
+          if (q.why) $('.why', run).textContent = q.why;
           const mix = $('.tmix', run); if (mix) { mix.hidden = !q.mixup; mix.textContent = q.mixup ? `The mix-up this question tests: ${q.mixup}.` : ''; }
-          const wl = $('.whynot', run); wl.textContent = '';
-          q.options.forEach((o2, n) => { if (n !== q.answer) { const li = el('li'); li.append(el('b', ABCD[n] + '. '), q.wrong[n]); if (q.traps && q.traps[n]) li.append(el('span', `The slip: ${q.traps[n]}.`)); if (n === k) li.className = 'mine'; wl.append(li); } });
+          const wl = $('.whynot', run); if (wl) wl.textContent = '';
+          if (q.why) q.options.forEach((o2, n) => { if (n !== q.answer) { const li = el('li'); li.append(el('b', ABCD[n] + '. '), q.wrong[n]); if (q.traps && q.traps[n]) li.append(el('span', `The slip: ${q.traps[n]}.`)); if (n === k) li.className = 'mine'; wl.append(li); } });
           $('.tref', run).textContent = (q.refs || []).length ? `Reference: ${refText(q)}` : '';
           const tf = $('.tflags', run); if (tf) { tf.hidden = !checkText(q); tf.textContent = checkText(q); }
           const src = $('.tsrc ul', run);
@@ -234,11 +237,11 @@
     }); };
     const xshow = async (n, move = true) => {
       i = n; const q = Q[i], me = ++turn, first = !opened[i]; opened[i] = true; hold = first && !calm;      // the clock waits while the options of a new question appear
-      X.num.textContent = `Question ${i + 1} of ${Q.length}`; X.line.textContent = q.line; $('.tlevel', ex).textContent = q.bloom || ''; $('.tlevel', ex).hidden = !q.bloom; X.stem.textContent = q.text; X.opts.textContent = ''; X.sure.hidden = true; drawFlag($('.flagb', ex), q);
+      X.num.textContent = `Question ${i + 1} of ${Q.length}`; X.line.textContent = q.line; $('.tlevel', ex).textContent = q.bloom || ''; $('.tlevel', ex).hidden = !q.bloom; X.stem.textContent = ''; put(X.stem, q.text); X.opts.textContent = ''; X.sure.hidden = true; drawFlag($('.flagb', ex), q);
       X.mark.setAttribute('aria-pressed', !!marked[i]); X.mark.textContent = marked[i] ? 'Marked for review' : 'Mark for review';
       X.prev.disabled = i === 0; X.next.textContent = i < Q.length - 1 ? 'Skip and next' : 'Skip';
       const btns = q.options.map((o, k) => {
-        const b = el('button', '', 'opt'); b.type = 'button'; b.setAttribute('aria-pressed', pick[i] === k); b.append(el('b', ABCD[k] + '. '), o); if (pick[i] === k) b.classList.add('sel');
+        const b = el('button', '', 'opt'); b.type = 'button'; b.setAttribute('aria-pressed', pick[i] === k); b.append(el('b', ABCD[k] + '. ')); put(b, o); if (pick[i] === k) b.classList.add('sel');
         b.addEventListener('click', () => { pick[i] = k; btns.forEach((x, m) => { x.classList.toggle('sel', m === k); x.setAttribute('aria-pressed', m === k); }); yours(); palette(); });
         X.opts.append(b); return b;
       });
@@ -276,13 +279,14 @@
     // ---- the result, for both modes
     const finish = (timeup) => {
       clearInterval(timer); run.hidden = true; ex.hidden = true; end.hidden = false;
-      const r = got.filter(g => g.right === true).length, w = got.filter(g => g.right === false).length, none = got.length - r - w, total = r * marks - w * marks / 3, all = Math.min(got.reduce((a, g) => a + g.secs, 0), mode === 'exam' ? Q.length * secs : Infinity);
+      const r = got.filter(g => g.right === true).length, w = got.filter(g => g.right === false).length, none = got.length - r - w, total = r * marks - w * minus, all = Math.min(got.reduce((a, g) => a + g.secs, 0), mode === 'exam' ? Q.length * secs : Infinity);
       $('.big', end).textContent = `${r} of ${got.length}`;
-      $('.tmarks', end).textContent = `${(Math.round(total * 10) / 10).toFixed(1).replace('.0', '')} of ${got.length * marks} marks as RPSC would mark it: ${marks} for a right answer, one third cut for a wrong one${none ? ', nothing for one left' : ''}.`;
+      $('.tmarks', end).textContent = `${test.hasAttribute('data-rpsc') ? (Math.round(total * 10) / 10).toFixed(1).replace('.0', '') : +total.toFixed(2)} of ${got.length * marks} marks${test.hasAttribute('data-rpsc') ? ' as RPSC would mark it' : ''}: ${marks} for a right answer, ${test.hasAttribute('data-rpsc') ? 'one third cut' : minus ? `${minus} cut` : 'no cut'} for a wrong one${none ? ', nothing for one left' : ''}.`;
       const tc = $('.tcount', end); tc.hidden = mode !== 'exam'; tc.textContent = `${r} right, ${w} wrong, ${none} left.${timeup ? ' The time ran out, so the test was submitted for you.' : ''}`;
-      $('.ttime', end).textContent = mode === 'exam' ? `You used ${mmss(Math.round(all))} of the ${Math.round(Q.length * secs / 60)} minutes.` : `You took ${Math.round(all / got.length)} seconds a question on average. The Grade I paper allows ${secs}.`;
+      $('.ttime', end).textContent = mode === 'exam' ? `You used ${mmss(Math.round(all))} of the ${Math.round(Q.length * secs / 60)} minutes.` : `You took ${Math.round(all / got.length)} seconds a question on average. ${test.dataset.pace}`;
       const tl = $('.tlines', end); tl.textContent = '';
       [...new Set(got.map(g => g.line))].forEach(l => { const a = got.filter(g => g.line === l), ok = a.filter(g => g.right === true).length, li = el('li', '', ok === a.length ? 'ok' : 'redo'); li.append(el('b', l), el('span', `${ok} of ${a.length}`), el('i', ok === a.length ? 'Sound' : 'Revise this topic')); tl.append(li); });
+      tl.previousElementSibling.hidden = tl.hidden = tl.children.length < 2;          // a test on one topic has nothing to compare
       const lv = $('.tlev', end); lv.textContent = '';
       ['Remembering', 'Understanding', 'Applying', 'Analysing'].forEach(l => { const a = got.filter((g, n) => Q[n].bloom === l), ok = a.filter(g => g.right === true).length; if (!a.length) return; const li = el('li', '', ok === a.length ? 'ok' : 'redo'); li.append(el('b', l), el('span', `${ok} of ${a.length}`), el('i', ok === a.length ? 'Sound' : 'Practise this kind')); lv.append(li); });
       lv.previousElementSibling.hidden = lv.hidden = !lv.children.length;
@@ -292,9 +296,9 @@
       const rev = $('.rev', end); rev.textContent = '';
       Q.forEach((q, n) => {
         const g = got[n], state = g.right === true ? 'Right' : g.right === false ? 'Wrong' : 'Left', d = el('details', '', 'rv ' + state.toLowerCase()), s = el('summary'), body = el('div', '', 'rvb'), ol = el('ol', '', 'abc');
-        s.append(el('b', `${n + 1}. ${state}`), el('span', q.text.replace(/\s+/g, ' '))); d.append(s);
-        q.options.forEach((o, k) => { const li = el('li', o); if (k === q.answer) li.append(el('small', g.pick === k ? 'The answer, and yours' : 'The answer', 'ya')); else if (k === g.pick) li.append(el('small', 'Your answer', 'yn')); ol.append(li); });
-        body.append(el('p', q.text, 'tstem'), ol, explain(q, g.pick)); if (mode === 'exam') body.append(el('p', `Time on this question: ${Math.round(g.secs)} seconds.`, 'small'));
+        s.append(el('b', `${n + 1}. ${state}`), el('span', plain(q.text).replace(/\s+/g, ' '))); d.append(s);
+        q.options.forEach((o, k) => { const li = put(el('li'), o); if (k === q.answer) li.append(el('small', g.pick === k ? 'The answer, and yours' : 'The answer', 'ya')); else if (k === g.pick) li.append(el('small', 'Your answer', 'yn')); ol.append(li); });
+        body.append(put(el('p', '', 'tstem'), q.text), ol, explain(q, g.pick)); if (mode === 'exam') body.append(el('p', `Time on this question: ${Math.round(g.secs)} seconds.`, 'small'));
         const fb = el('button', '', 'flagb'); fb.type = 'button'; fb.append(el('span')); fb.insertAdjacentHTML('afterbegin', $('.flagb svg', ex).outerHTML); drawFlag(fb, q); fb.addEventListener('click', () => { turnFlag(fb, q); drawFlagged(); }); body.append(fb);
         d.append(body); rev.append(d);
       });
@@ -346,15 +350,19 @@
         none.hidden = tests > 0; none.textContent = tests ? '' : `There is no test series for ${o.text} yet.`; const x = !tests && D.sell[o.dataset.path];
         if (x && x.main && x.main.page) { const a = document.createElement('a'); a.href = x.main.page + '#tests'; a.textContent = `See the tests inside the ${x.exam} course`; none.append(' ', a); }
       }
-      if (tomap) { tomap.hidden = !exam.value; if (exam.value) { tomap.href = o.dataset.path; tomap.textContent = `Open the ${o.text} syllabus`; } }
+      if (tomap) { tomap.hidden = !exam.value; if (exam.value) { tomap.href = o.dataset.path; tomap.textContent = /english-grammar/.test(o.dataset.path) ? 'Open the grammar topics' : `Open the ${o.text} syllabus`; } }
     };
     exam.addEventListener('change', () => { const o = exam.selectedOptions[0]; if (exam.value) keep.set('lf_exam', { exam: o.dataset.exam, path: o.dataset.path }); show(); });
     jump.hidden = false; jump.addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { exam.value = b.dataset.v; exam.dispatchEvent(new Event('change')); } });          // the same choice as the list above, as buttons, where there is room
     const e = keep.thing('lf_exam'), o = e && [...exam.options].find(x => x.dataset.path === e.path); if (o) exam.value = o.value; show();
-    // "Take a free demo test" opens the exam the demo tests belong to, whatever exam was chosen before; the saved exam stays as it is
-    const demo = $('#free'), toDemo = () => { if (demo) { exam.value = demo.dataset.x; show(); demo.scrollIntoView({ block: 'start' }); } };
-    $$('a[href="#free"]').forEach(x => x.addEventListener('click', ev => { ev.preventDefault(); toDemo(); }));
-    if (location.hash === '#free') toDemo();
+    // A link to the demo tests opens the reader's own exam, or the exam the link names (#free-2); the saved exam stays as it is
+    const toDemo = (hash) => {
+      const cards = shelves.filter(x => 'demo' in x.dataset), card = cards.find(x => '#' + x.id === hash) || cards.find(x => x.dataset.x === exam.value);
+      if (card) { exam.value = card.dataset.x; show(); }
+      if (cards.length) (card || $('#portal')).scrollIntoView({ block: 'start' });          // no exam chosen yet: all of them stay on the page
+    };
+    $$('a[href="#free"]').forEach(x => x.addEventListener('click', ev => { ev.preventDefault(); toDemo('#free'); }));
+    if (/^#free(-\d+)?$/.test(location.hash)) toDemo(location.hash);
   }
 
   // 5. The free demo. Day one is open to everyone; signing up opens the rest, a day at a time.
