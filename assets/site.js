@@ -281,8 +281,8 @@
       clearInterval(timer); run.hidden = true; ex.hidden = true; end.hidden = false;
       const r = got.filter(g => g.right === true).length, w = got.filter(g => g.right === false).length, none = got.length - r - w, total = r * marks - w * minus, all = Math.min(got.reduce((a, g) => a + g.secs, 0), mode === 'exam' ? Q.length * secs : Infinity);
       $('.big', end).textContent = `${r} of ${got.length}`;
-      $('.tmarks', end).textContent = `${test.hasAttribute('data-rpsc') ? (Math.round(total * 10) / 10).toFixed(1).replace('.0', '') : +total.toFixed(2)} of ${got.length * marks} marks${test.hasAttribute('data-rpsc') ? ' as RPSC would mark it' : ''}: ${marks} for a right answer, ${test.hasAttribute('data-rpsc') ? 'one third cut' : minus ? `${minus} cut` : 'no cut'} for a wrong one${none ? ', nothing for one left' : ''}.`;
-      const tc = $('.tcount', end); tc.hidden = mode !== 'exam'; tc.textContent = `${r} right, ${w} wrong, ${none} left.${timeup ? ' The time ran out, so the test was submitted for you.' : ''}`;
+      $('.tmarks', end).textContent = `${test.hasAttribute('data-rpsc') ? (Math.round(total * 10) / 10).toFixed(1).replace('.0', '') : +total.toFixed(2)} of ${got.length * marks} marks${test.hasAttribute('data-rpsc') ? ' as RPSC would mark it' : ''}: ${marks} for a right answer, ${test.hasAttribute('data-rpsc') ? 'one third cut' : minus ? `${minus} cut` : 'no cut'} for a wrong one${none ? ', nothing for one not answered' : ''}.`;
+      const tc = $('.tcount', end); tc.hidden = mode !== 'exam'; tc.textContent = `${r} right, ${w} wrong, ${none} not answered.${timeup ? ' The time ran out, so the test was submitted for you.' : ''}`;
       $('.ttime', end).textContent = mode === 'exam' ? `You used ${mmss(Math.round(all))} of the ${Math.round(Q.length * secs / 60)} minutes.` : `You took ${Math.round(all / got.length)} seconds a question on average. ${test.dataset.pace}`;
       const tl = $('.tlines', end); tl.textContent = '';
       [...new Set(got.map(g => g.line))].forEach(l => { const a = got.filter(g => g.line === l), ok = a.filter(g => g.right === true).length, li = el('li', '', ok === a.length ? 'ok' : 'redo'); li.append(el('b', l), el('span', `${ok} of ${a.length}`), el('i', ok === a.length ? 'Sound' : 'Revise this topic')); tl.append(li); });
@@ -296,7 +296,7 @@
       const rev = $('.rev', end); rev.textContent = '';
       Q.forEach((q, n) => {
         const g = got[n], state = g.right === true ? 'Right' : g.right === false ? 'Wrong' : 'Left', d = el('details', '', 'rv ' + state.toLowerCase()), s = el('summary'), body = el('div', '', 'rvb'), ol = el('ol', '', 'abc');
-        s.append(el('b', `${n + 1}. ${state}`), el('span', plain(q.text).replace(/\s+/g, ' '))); d.append(s);
+        s.append(el('b', `${n + 1}. ${state === 'Left' ? 'Not answered' : state}`), el('span', plain(q.text).replace(/\s+/g, ' '))); d.append(s);
         q.options.forEach((o, k) => { const li = put(el('li'), o); if (k === q.answer) li.append(el('small', g.pick === k ? 'The answer, and yours' : 'The answer', 'ya')); else if (k === g.pick) li.append(el('small', 'Your answer', 'yn')); ol.append(li); });
         body.append(put(el('p', '', 'tstem'), q.text), ol, explain(q, g.pick)); if (mode === 'exam') body.append(el('p', `Time on this question: ${Math.round(g.secs)} seconds.`, 'small'));
         const fb = el('button', '', 'flagb'); fb.type = 'button'; fb.append(el('span')); fb.insertAdjacentHTML('afterbegin', $('.flagb svg', ex).outerHTML); drawFlag(fb, q); fb.addEventListener('click', () => { turnFlag(fb, q); drawFlagged(); }); body.append(fb);
@@ -402,6 +402,7 @@
     dexam.addEventListener('change', () => { const o = dexam.selectedOptions[0]; if (dexam.value) { keep.set('lf_exam', { exam: o.dataset.exam, path: o.dataset.path }); } week(dexam.value); });
     $$('form.sign select').forEach(x => x.addEventListener('change', () => weekFor(x.value)));
     if (mine) weekFor(mine.exam);
+    if (location.hash === '#day1') addEventListener('load', () => $('#days').scrollIntoView({ block: 'start', behavior: 'auto' }), { once: true });          // "Watch now" lands on day one of the reader's own week
   }
   $$('form.sign').forEach(f => f.addEventListener('submit', async e => {
     e.preventDefault();
@@ -430,7 +431,7 @@
   if (!o) return `<${h}>The course for your exam</${h}><p>Choose your exam to see the course for it, where there is one.</p><p><a class="btn" href="/courses/">Choose your exam</a></p>`;
   const more = [o.first ? `<li>${link(o.first)}${safe(o.first.n)}</a><span>A smaller first step: the tests alone.</span></li>` : '', o.also ? `<li>${link(o.also)}${safe(o.also.n)}</a><span>${safe(o.also.why)}</span></li>` : '', o.grammar ? `<li>${link(o.grammar)}${safe(o.grammar.n)}</a><span>Grammar, as a course of its own.</span></li>` : ''].join('');
   return (o.main
-    ? `<${h}>The full course for ${safe(o.exam)}</${h}><p class="oname">${safe(o.main.n)}</p>${o.main.pay ? `<p class="opay">${safe(o.main.pay)}</p>` : ''}${o.main.free && o.main.free.length ? `<p class="small">Free on the course page, without a login: ${o.main.free.map(safe).join(', ')}.</p><p class="two-btn">${link(o.main, 'btn')}${o.main.free.length === 1 ? 'Watch a free lesson' : `Watch ${o.main.free.length} free lessons`}</a>${link(o.main, 'btn line')}See the course</a></p>` : `<p>${link(o.main, 'btn')}See the course</a></p>`}`
+    ? `<${h}>The full course for ${safe(o.exam)}</${h}><p class="oname">${safe(o.main.n)}</p>${o.main.pay ? `<p class="opay">${safe(o.main.pay)}</p>` : ''}${o.main.free && o.main.free.length ? `<p class="small">Free to watch, without a login: ${o.main.free.map(safe).join(', ')}.</p><p class="two-btn">${link({ u: o.main.fu }, 'btn')}${o.main.free.length === 1 ? 'Watch a free lesson' : `Watch ${o.main.free.length} free lessons`}</a>${link(o.main, 'btn line')}See the course</a></p>` : `<p>${link(o.main, 'btn')}See the course</a></p>`}`
     : `<${h}>No course for ${safe(o.exam)} yet</${h}><p>The Lingua Franca store has no course made for this exam. The syllabus, the free lectures and the seven free days on this site are open to you.</p>`)
     + (more ? `<ul class="omore">${more}</ul>` : '') + (o.ask || '');
 }
