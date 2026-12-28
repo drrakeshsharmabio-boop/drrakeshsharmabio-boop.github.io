@@ -430,7 +430,7 @@
   if (!o) return `<${h}>The course for your exam</${h}><p>Choose your exam to see the course for it, where there is one.</p><p><a class="btn" href="/courses/">Choose your exam</a></p>`;
   const more = [o.first ? `<li>${link(o.first)}${safe(o.first.n)}</a><span>A smaller first step: the tests alone.</span></li>` : '', o.also ? `<li>${link(o.also)}${safe(o.also.n)}</a><span>${safe(o.also.why)}</span></li>` : '', o.grammar ? `<li>${link(o.grammar)}${safe(o.grammar.n)}</a><span>Grammar, as a course of its own.</span></li>` : ''].join('');
   return (o.main
-    ? `<${h}>The full course for ${safe(o.exam)}</${h}><p class="oname">${safe(o.main.n)}</p>${o.main.pay ? `<p class="opay">${safe(o.main.pay)}</p>` : ''}<p>${link(o.main, 'btn')}See the course</a></p>`
+    ? `<${h}>The full course for ${safe(o.exam)}</${h}><p class="oname">${safe(o.main.n)}</p>${o.main.pay ? `<p class="opay">${safe(o.main.pay)}</p>` : ''}${o.main.free && o.main.free.length ? `<p class="small">Free on the course page, without a login: ${o.main.free.map(safe).join(', ')}.</p><p class="two-btn">${link(o.main, 'btn')}${o.main.free.length === 1 ? 'Watch a free lesson' : `Watch ${o.main.free.length} free lessons`}</a>${link(o.main, 'btn line')}See the course</a></p>` : `<p>${link(o.main, 'btn')}See the course</a></p>`}`
     : `<${h}>No course for ${safe(o.exam)} yet</${h}><p>The Lingua Franca store has no course made for this exam. The syllabus, the free lectures and the seven free days on this site are open to you.</p>`)
     + (more ? `<ul class="omore">${more}</ul>` : '') + (o.ask || '');
 }

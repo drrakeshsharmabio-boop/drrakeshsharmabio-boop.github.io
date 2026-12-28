@@ -625,3 +625,6 @@ form.sign{display:grid;gap:14px;position:relative}
 .rpage{overflow:auto;padding:8px;text-align:center}.rpage img{width:100%;height:auto;cursor:zoom-in;vertical-align:top}.rpage img.zoom{width:220%;max-width:none;cursor:zoom-out}
 @media(max-width:640px){.booksoon{grid-template-columns:minmax(0,1fr)}.flip{width:100%;max-width:340px;margin:0 auto}}
 @media(prefers-reduced-motion:reduce){.flip.on .leaf,.flip.on .leaf.turned{transition:none}}
+/* free lessons in the app: the button beside the course, after a test, and on a day of the free week */
+.two-btn{display:flex;flex-wrap:wrap;gap:10px}.freel{margin:26px 0}.freel h3{margin:0 0 8px}.freel p{margin:0 0 14px}
+.applesson{background:var(--tint);border-radius:12px;padding:18px 20px}.applesson p,.applesson p.small{margin:0 0 12px}
