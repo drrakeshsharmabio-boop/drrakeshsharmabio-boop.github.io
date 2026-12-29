@@ -361,8 +361,8 @@
       if (card) { exam.value = card.dataset.x; show(); }
       if (cards.length) (card || $('#portal')).scrollIntoView({ block: 'start' });          // no exam chosen yet: all of them stay on the page
     };
-    $$('a[href="#free"]').forEach(x => x.addEventListener('click', ev => { ev.preventDefault(); toDemo('#free'); }));
-    if (/^#free(-\d+)?$/.test(location.hash)) toDemo(location.hash);
+    $$('a[href="#free"],a[href="/test-series/#free"]').forEach(x => x.addEventListener('click', ev => { ev.preventDefault(); toDemo('#free'); }));
+    if (/^#free(-\d+)?$/.test(location.hash)) { toDemo(location.hash); addEventListener('load', () => setTimeout(() => toDemo(location.hash), 0), { once: true }); }          // again after the load: the browser's own jump to #free comes late, and passes the message when the exam has no demo test
   }
 
   // 5. The free demo. Day one is open to everyone; signing up opens the rest, a day at a time.
@@ -429,7 +429,7 @@
   const safe = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const link = (x, cls) => `<a${cls ? ` class="${cls}"` : ''} href="${safe(x.u)}" target="_blank" rel="noopener">`;
   if (!o) return `<${h}>The course for your exam</${h}><p>Choose your exam to see the course for it, where there is one.</p><p><a class="btn" href="/courses/">Choose your exam</a></p>`;
-  const more = [o.first ? `<li>${link(o.first)}${safe(o.first.n)}</a><span>A smaller first step: the tests alone.</span></li>` : '', o.also ? `<li>${link(o.also)}${safe(o.also.n)}</a><span>${safe(o.also.why)}</span></li>` : '', o.grammar ? `<li>${link(o.grammar)}${safe(o.grammar.n)}</a><span>Grammar, as a course of its own.</span></li>` : ''].join('');
+  const more = [o.first ? `<li>${link(o.first)}${safe(o.first.n)}</a><span>A smaller first step: the tests alone.</span></li>` : '', o.also ? `<li>${link(o.also)}${safe(o.also.n)}</a><span>${safe(o.also.why)}</span>${o.also.free && o.also.free.length ? `<span>${link({ u: o.also.fu })}${o.also.free.length === 1 ? 'Watch a free lesson from it' : `Watch ${o.also.free.length} free lessons from it`}</a></span>` : ''}</li>` : '', o.grammar ? `<li>${link(o.grammar)}${safe(o.grammar.n)}</a><span>Grammar, as a course of its own.</span></li>` : ''].join('');
   return (o.main
     ? `<${h}>The full course for ${safe(o.exam)}</${h}><p class="oname">${safe(o.main.n)}</p>${o.main.pay ? `<p class="opay">${safe(o.main.pay)}</p>` : ''}${o.main.free && o.main.free.length ? `<p class="small">Free to watch, without a login: ${o.main.free.map(safe).join(', ')}.</p><p class="two-btn">${link({ u: o.main.fu }, 'btn')}${o.main.free.length === 1 ? 'Watch a free lesson' : `Watch ${o.main.free.length} free lessons`}</a>${link(o.main, 'btn line')}See the course</a></p>` : `<p>${link(o.main, 'btn')}See the course</a></p>`}`
     : `<${h}>No course for ${safe(o.exam)} yet</${h}><p>The Lingua Franca store has no course made for this exam. The syllabus, the free lectures and the seven free days on this site are open to you.</p>`)

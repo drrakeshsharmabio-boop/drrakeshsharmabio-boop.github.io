@@ -630,3 +630,6 @@ form.sign{display:grid;gap:14px;position:relative}
 .applesson{background:var(--tint);border-radius:12px;padding:18px 20px}.applesson p,.applesson p.small{margin:0 0 12px}
 .alt{display:flex;flex-wrap:wrap;gap:6px 26px}.daybody+.dayoffer+.sirs,.dayhead~.sirs{margin-top:14px}
 @media(max-width:480px){.rv>summary{grid-template-columns:98px minmax(0,1fr) 14px}}
+.ffiles{margin:18px 0;padding:16px 0;border:solid var(--line,#d7dee1);border-width:1px 0}.ffiles h3{margin:0 0 8px}.ffiles ul{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}.ffiles li span{display:block;font-size:.9rem}
+.combo p a{color:var(--amber)}.omore li span a{font-weight:600}
+.ffiles .btn{margin-top:10px}
